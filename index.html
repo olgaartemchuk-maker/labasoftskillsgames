@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Розморозь розмову — гра від Laba</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&display=swap');
+
+  :root{
+    --page:#ffffff;
+    --ink:#121212;
+    --ink-soft:#5d5d5d;
+    --line:#e6e6e0;
+    --accent:#5a67f2;
+    --bubble-them:#f1f1ea;     /* репліка співрозмовника */
+    --bubble-me:#5a67f2;       /* твоя репліка */
+    --word:#efefe6;            /* картка-слово */
+    --word-hover:#e6e6dc;
+    --warm-track:#ececE4;
+    --warm-fill:#ff7a45;       /* тепло */
+    --warm-fill-hi:#ff9a3d;
+    --ok:#2e9e5b;
+    --bad:#d23b3b;
+    --F:'Libre Franklin',-apple-system,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%;background:var(--page)}
+  body{
+    background:var(--page);color:var(--ink);font-family:var(--F);
+    line-height:1.5;-webkit-font-smoothing:antialiased;
+    display:flex;align-items:flex-start;justify-content:center;
+    min-height:100vh;padding:18px 14px 40px;
+  }
+  .stage{width:100%;max-width:430px;position:relative}
+  .fade{animation:fadeIn .35s ease both}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---- top bar ---- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:6px 2px 16px;border-bottom:1px solid var(--line);margin-bottom:18px;
+  }
+  .topbar .logo{font-weight:800;font-size:15px;letter-spacing:.01em}
+  .topbar .logo span{color:var(--ink-soft);font-weight:500}
+  .topbar .right{display:flex;align-items:center;gap:12px}
+  .topbar .tag{font-size:11px;color:var(--ink-soft);font-weight:600}
+  .help-btn{
+    width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ink);
+    background:#fff;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;font-family:var(--F);
+    transition:background .14s;padding:0;line-height:1;
+  }
+  .help-btn:hover{background:#f3f3ee}
+
+  /* ---- modal ---- */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(18,18,18,0.45);
+    display:flex;align-items:center;justify-content:center;padding:20px;
+    z-index:100;opacity:0;animation:ovIn .2s ease forwards;
+  }
+  @keyframes ovIn{to{opacity:1}}
+  .modal{
+    background:#fff;border-radius:18px;max-width:380px;width:100%;
+    padding:26px 24px 24px;position:relative;
+    box-shadow:0 20px 60px rgba(0,0,0,0.25);
+    animation:modIn .28s cubic-bezier(.3,1.2,.5,1) forwards;
+  }
+  @keyframes modIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+  .modal h2{font-size:21px;font-weight:800;margin-bottom:4px}
+  .modal .sub{font-size:13px;color:var(--ink-soft);margin-bottom:18px}
+  .modal .rule{display:flex;gap:13px;align-items:flex-start;margin-bottom:15px}
+  .modal .rule .num{
+    flex-shrink:0;width:25px;height:25px;border-radius:50%;background:var(--ink);
+    color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;
+  }
+  .modal .rule .txt{font-size:13.5px;line-height:1.5;color:var(--ink)}
+  .modal .rule .txt b{font-weight:700}
+  .modal .demo{
+    background:#fafaf6;border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;margin:6px 0 18px;font-size:12.5px;color:var(--ink-soft);line-height:1.5;
+  }
+  .modal .demo b{color:var(--ink)}
+  .modal .close{
+    width:100%;padding:13px;border-radius:999px;background:var(--ink);color:#fff;
+    border:none;font-family:var(--F);font-weight:700;font-size:15px;cursor:pointer;transition:opacity .2s;
+  }
+  .modal .close:hover{opacity:.9}
+  .modal .x{
+    position:absolute;top:16px;right:16px;width:28px;height:28px;border-radius:50%;
+    border:none;background:#f0f0ea;color:var(--ink);font-size:16px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;line-height:1;
+  }
+  .modal .x:hover{background:#e6e6dc}
+
+  /* ---- intro ---- */
+  .intro{text-align:center;padding-top:8px}
+  .intro .mascot{font-size:46px;margin-bottom:14px}
+  h1{font-size:26px;font-weight:800;line-height:1.18;margin-bottom:16px;letter-spacing:-.01em}
+  .lede{color:var(--ink-soft);font-size:14px;line-height:1.65;margin:0 auto 14px;max-width:360px}
+  .lede strong{color:var(--ink);font-weight:700}
+  .steps{max-width:380px;margin:22px auto 6px;text-align:left}
+  .steps .rule{display:flex;gap:13px;align-items:flex-start;margin-bottom:14px}
+  .steps .rule .num{
+    flex-shrink:0;width:26px;height:26px;border-radius:50%;background:var(--ink);
+    color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;
+  }
+  .steps .rule .txt{font-size:14px;line-height:1.5;color:var(--ink)}
+  .steps .rule .txt b{font-weight:700}
+  .scenario-pill{
+    display:inline-block;margin:4px auto 0;padding:6px 14px;border-radius:999px;
+    background:#fafaf6;border:1px solid var(--line);font-size:12px;color:var(--ink-soft);font-weight:600;
+  }
+  .scenario-pill b{color:var(--ink)}
+
+  .btn{
+    font-family:var(--F);font-weight:700;font-size:16px;border:none;border-radius:999px;cursor:pointer;
+    padding:15px 46px;background:var(--ink);color:#fff;transition:transform .12s ease, opacity .2s;
+  }
+  .btn:hover{transform:translateY(-1px);opacity:.9}
+  .btn:active{transform:translateY(0)}
+  .btn.full{width:100%}
+  .btn.accent{background:var(--accent)}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+  .btn.sm{font-size:14px;padding:12px 28px}
+
+  /* ---- warmth bar (sticky, 10 сегментів) ---- */
+  .warmth{
+    position:sticky;top:0;z-index:30;margin:0 -14px 16px;padding:12px 14px 13px;
+    background:rgba(255,255,255,0.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);transition:background .4s;
+  }
+  .warmth .wrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .warmth .wlabel{font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--ink-soft);transition:color .4s}
+  .warmth .wturn{font-size:11px;color:var(--ink-soft);font-weight:700}
+  .warmth .segs{display:flex;gap:4px}
+  .warmth .seg{
+    flex:1;height:9px;border-radius:3px;background:var(--warm-track);transition:background .45s ease;
+  }
+  /* теплий стан — вогник, помаранчеві сегменти */
+  .warmth.warm .seg.on{background:linear-gradient(180deg,var(--warm-fill-hi),var(--warm-fill))}
+  /* холодний стан — лід, синьо-блакитні сегменти */
+  .warmth.cold{background:rgba(232,243,251,0.95)}
+  .warmth.cold .wlabel{color:#3b7bb5}
+  .warmth.cold .seg{background:#d7e6f2}
+  .warmth.cold .seg.on{background:linear-gradient(180deg,#7fc4f0,#3f93d6)}
+
+  /* контекст сцени */
+  .context-box{
+    background:#fafaf6;border:1px solid var(--line);border-radius:12px;
+    padding:11px 14px;margin:14px auto 4px;max-width:360px;
+    font-size:13px;color:var(--ink-soft);line-height:1.5;text-align:left;
+  }
+
+  /* ---- chat ---- */
+  .chat{margin-bottom:18px;display:flex;flex-direction:column;gap:10px;min-height:120px}
+  .bubble{
+    max-width:84%;padding:11px 15px;border-radius:18px;font-size:14.5px;line-height:1.5;
+    animation:bubbleIn .32s cubic-bezier(.3,1.1,.5,1) both;
+  }
+  @keyframes bubbleIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+  .bubble.them{background:var(--bubble-them);color:var(--ink);align-self:flex-start;border-bottom-left-radius:5px}
+  .bubble.me{background:var(--bubble-me);color:#fff;align-self:flex-end;border-bottom-right-radius:5px}
+  .bubble .who{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;opacity:.6;margin-bottom:3px;font-weight:700}
+  .feedback{
+    align-self:center;font-size:12.5px;font-weight:600;color:var(--ink-soft);
+    background:#fafaf6;border:1px solid var(--line);border-radius:999px;padding:5px 14px;
+    animation:bubbleIn .3s ease both;
+  }
+  .feedback.good{color:var(--ok);border-color:#cfe9d8;background:#f3fbf6}
+  .feedback.bad{color:var(--bad);border-color:#f1d2d2;background:#fdf4f4}
+
+  /* ---- answers (картки вибору) ---- */
+  .ask{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);font-weight:700;margin-bottom:10px}
+  .answers{display:flex;flex-direction:column;gap:9px;margin-bottom:8px}
+  .answer{
+    width:100%;text-align:left;font-family:var(--F);font-weight:500;font-size:14.5px;line-height:1.45;
+    color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:14px;
+    padding:13px 15px;cursor:pointer;transition:border-color .14s, background .14s, transform .08s;
+    animation:cardIn .26s ease both;-webkit-tap-highlight-color:transparent;
+  }
+  .answer:hover:not(:disabled){border-color:var(--accent);background:#fafaff}
+  .answer:active:not(:disabled){transform:scale(.99)}
+  .answer:disabled{opacity:.45;cursor:default}
+  @keyframes cardIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .floattoast{
+    position:fixed;left:50%;top:64px;transform:translateX(-50%) translateY(-8px);
+    background:#121212;color:#fff;font-weight:600;font-size:13.5px;
+    padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;
+    transition:opacity .25s, transform .25s;z-index:50;white-space:nowrap;max-width:92vw;
+  }
+  .floattoast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---- result ---- */
+  .result{text-align:center;padding-top:8px}
+  .result .emoji{font-size:44px;margin-bottom:8px}
+  .verdict-label{color:var(--accent);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;margin-bottom:6px}
+  .arch{font-size:27px;font-weight:800;line-height:1.1;margin-bottom:6px}
+  .arch-sub{color:var(--ink-soft);font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+  .desc{color:var(--ink-soft);font-size:14px;line-height:1.6;max-width:370px;margin:16px auto 0}
+  .levelline{font-size:13px;font-weight:600;color:var(--ink);max-width:370px;margin:12px auto 0}
+  .metrics{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:22px 0 6px;text-align:left;
+  }
+  .metric{background:#fafaf6;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .metric b{font-size:20px;font-weight:800;display:block;line-height:1.2}
+  .metric span{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em}
+
+  .progress-card{
+    text-align:left;background:#fafaf6;border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;margin:18px 0;
+  }
+  .progress-card h3{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);margin-bottom:14px;font-weight:700}
+  .progress-card .pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 14px}
+  .progress-card .pitem b{font-size:18px;font-weight:800;display:block;line-height:1.2}
+  .progress-card .pitem span{font-size:11px;color:var(--ink-soft)}
+  .streak-note{
+    font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;margin-top:14px;line-height:1.5;
+  }
+  .streak-note b{font-weight:700}
+
+  .share{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+  .footnote{margin-top:26px;font-size:11px;color:var(--ink-soft);text-align:center}
+
+  /* ---- limit / login ---- */
+  .gate{text-align:center;padding-top:8px}
+  .gate .emoji{font-size:40px;margin-bottom:10px}
+  .gate h2{font-size:24px;font-weight:800;line-height:1.18;margin-bottom:12px}
+  .gate p{color:var(--ink-soft);font-size:14px;line-height:1.6;margin:0 auto 24px;max-width:350px}
+  .field{margin-bottom:12px;text-align:left}
+  .field label{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:6px;font-weight:600}
+  .field input{width:100%;background:#fff;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);padding:13px 15px;font-family:var(--F);font-size:15px;transition:border-color .2s}
+  .field input::placeholder{color:#b5b5ad}
+  .field input:focus{outline:none;border-color:var(--accent)}
+  .err{color:var(--bad);font-size:13px;min-height:18px;margin-bottom:8px;text-align:left}
+  .fineprint{font-size:11.5px;color:var(--ink-soft);line-height:1.5;margin-top:14px}
+  .userchip{font-size:11px;color:var(--ink-soft);font-weight:600;display:flex;align-items:center;gap:6px}
+  .userchip a{color:var(--accent);cursor:pointer;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="stage" id="app"></div>
+<div class="floattoast" id="floattoast"></div>
+
+<!-- =================================================================
+     CONFIG — усі тексти, сценарії, ліміти, назви подій тут.
+     Щоб додати сценарій: додай об'єкт у CONFIG.scenarios.
+     ================================================================= -->
+<script>
+const CONFIG = {
+  game_name: "rozmorozka",
+  brand: { logo: "LABA", tagline: "Soft Skills Games", course_url: "https://laba.ua/lecture/mayster-klasi" },
+
+  /* Денний ліміт для НЕавторизованого користувача */
+  guestDailyLimit: 2,
+
+  /* Тексти інтерфейсу */
+  ui: {
+    title: "Розморозь розмову",
+    mascot: "🔥",
+    lede: "Твій <strong>перший день в офісі</strong>. Біля кавомашини — колега, яка тут давно. Розмова от-от замерзне. Обирай, що сказати, і розговори її — від ввічливого «угу» до справжньої історії.",
+    steps: [
+      "Колега кидає репліку. Твоя черга відповісти.",
+      "Обери одну з відповідей. Усі звучать нормально — але ведуть розмову в різні боки.",
+      "Влучна репліка гріє розмову, обережна — морозить. Не дай теплу впасти до нуля."
+    ],
+    startBtn: "Почати розмову →",
+    askLabel: "Що скажеш?",
+    warmthLabel: "Тепло розмови",
+    genderTitle: "Як до тебе звертатись?",
+    genderText: "Це впливає лише на закінчення у твоїх репліках і фідбеку. Співрозмовниця — колега-жінка.",
+    genderFemale: "Я жінка",
+    genderMale: "Я чоловік",
+    helpTitle: "Як грати",
+    helpSub: "Розговори колегу крок за кроком",
+    helpDemo: "Тут немає «правильних» відповідей як у тесті. Усі чотири репліки звучать нормально — але одна відкриває людину, інша тихо закриває тему. Слухай, чіпляйся за деталі, став відкриті питання. І так, іноді жарт працює краще за ідеальне запитання.",
+    helpUnderstood: "Зрозуміло →",
+
+    limitTitle: "Ти використала 2 сьогоднішні спроби",
+    limitText: "Увійди в акаунт, щоб грати безлімітно, зберігати результати та підтримувати серію днів.",
+    limitBtn: "Увійти та продовжити",
+
+    loginTitle: "Вхід",
+    loginText: "Демо-режим: вхід зберігається локально в цьому браузері. Реальну авторизацію підключають через Auth-hooks (див. інструкцію).",
+    loginEmailLabel: "Email",
+    loginEmailPh: "you@example.com",
+    loginBtn: "Увійти",
+    loginCancel: "Назад",
+
+    ctaPrimary: "Увійти і грати безлімітно",
+    ctaPrimaryLoggedIn: "Отримувати нову гру щодня",
+    ctaReplay: "Зіграти ще раз",
+    ctaDaily: "Отримувати нову гру щодня",
+    ctaCourse: "Прокачати софт-скіли з Laba →",
+    footnote: "Перша гра з серії Laba Soft Skills Games"
+  },
+
+  /* Статуси фіналу: за теплом + чи дійшла до особистої історії */
+  statuses: {
+    frozen:  { emoji:"🧊", label:"Розмова замерзла",  title:"Розмова замерзла",  sub:"ввічливо — і в нікуди",
+               desc:"Усі репліки були нормальні. Просто кожна тихо зачиняла двері, які тобі відкривали. Жива розмова — це навичка: чіплятися за деталі й показувати цікавість." },
+    cracked: { emoji:"🌤️", label:"Лід тріснув",        title:"Лід тріснув",       sub:"контакт є, історії — ще ні",
+               desc:"Ти {знайшла|знайшов|знайшов(ла)} спільну тему й {розговорила|розговорив|розговорив(ла)} людину, але до особистої історії розмова не дотягла. Ще одне влучне питання — і було б зовсім інакше." },
+    saved:   { emoji:"🔥", label:"Розмову врятовано",  title:"Розмову врятовано", sub:"від незручного знайомства — до справжньої історії",
+               desc:"Ти {перейшла|перейшов|перейшов(ла)} від незручного знайомства біля кавомашини до особистої історії — і {вийшла|вийшов|вийшов(ла)} з контактом, картою офісу й шансом на нормальну каву. Саме так і працює сильна комунікація." }
+  },
+
+  /* GA4 / dataLayer назви подій */
+  events: {
+    view:"softskill_game_view", start:"softskill_game_start",
+    turn:"softskill_game_turn_completed", weak:"softskill_game_weak_answer",
+    failed:"softskill_game_failed", completed:"softskill_game_completed",
+    replay:"softskill_game_replay", loginClick:"softskill_game_login_click",
+    signup:"softskill_game_signup", limit:"softskill_game_limit_reached",
+    share:"softskill_game_share", course:"softskill_game_course_click"
+  },
+  article_slug: "rozmorozh-rozmovu",
+
+  /*
+   СЦЕНАРІЇ — механіка ВИБОРУ ГОТОВИХ РЕПЛІК (дерево діалогу).
+   Жодних фрагментів. На кожному ході гравець бачить 4 повні репліки й обирає одну.
+   Кожна відповідь має nextTurnId і веде діалог уперед. Категорія прихована від гравця.
+
+   scenario:
+     name, tag, startWarmth
+     opening[]      — стартові репліки чату {who:"them"|"me", text}
+     startTurn      — id першого ходу
+     turns{}        — словник ходів за id:
+        id           — id ходу
+        speakerText  — репліка співрозмовника (chat bubble зверху ходу)
+        answers[4]   — 4 повні репліки:
+            id, text       — повна репліка гравця (chat bubble)
+            quality        — "strong" | "safe" | "risky" | "weak"  (внутрішнє, гравцю не показуємо)
+            response       — відповідь співрозмовника
+            feedback       — короткий feedback
+            warmthChange   — зміна тепла
+            nextTurnId     — id наступного ходу або "FINAL" (перехід до фінальної історії)
+     final:
+        lines[]      — 2-3 короткі репліки фінальної історії (показуються по черзі)
+        feedback     — фінальний feedback
+   */
+  scenarios: [
+    {
+      name: "Перший день біля кавомашини",
+      context: "Офіс. Твій перший день. Ти стоїш біля кавомашини, поруч — колега, яка тут давно.",
+      tag: "розмова дня",
+      startWarmth: 50,
+      totalTurns: 10,
+      opening: [],
+      startTurn: "turn_1",
+      turns: {
+
+        // ── ХІД 1 ──
+        turn_1: {
+          id:"turn_1",
+          speakerText:"Привіт. Ти {новенька|новенький|новенька}? Щось я тебе тут раніше не бачила.",
+          answers:[
+            { id:"t1_strong", quality:"strong",
+              text:"Так. І вже хвилину роблю вигляд, що розумію цю кавомашину. Ти давно тут?",
+              response:"Майже три роки. Кавомашину, до речі, досі не розумію.",
+              feedback:"Розмова оживає", warmthChange:+12, nextTurnId:"turn_2_open" },
+            { id:"t1_safe", quality:"safe",
+              text:"Так, сьогодні перший день.",
+              response:"Вітаю. Я тут майже три роки.",
+              feedback:"Розмова тримається", warmthChange:+3, nextTurnId:"turn_2_surface" },
+            { id:"t1_risky", quality:"risky",
+              text:"Так. Це вже черга по каву чи група підтримки?",
+              response:"Залежить від кількості мітингів. Сьогодні поки що черга.",
+              feedback:"О, гумор цього разу спрацював", warmthChange:+8, nextTurnId:"turn_2_open" },
+            { id:"t1_weak", quality:"weak",
+              text:"Так. А ця кавомашина взагалі працює?",
+              response:"Іноді. Якщо дуже вірити.",
+              feedback:"Технічно контакт відбувся", warmthChange:-5, nextTurnId:"turn_2_surface" }
+          ]
+        },
+
+        // ── ТЕПЛА ГІЛКА ──
+        turn_2_open: {
+          id:"turn_2_open",
+          speakerText:"Майже три роки. Кавомашину, до речі, досі не розумію.",
+          answers:[
+            { id:"t2o_strong", quality:"strong",
+              text:"Це заспокоює. А що тут ще всі вдають, що давно зрозуміли?",
+              response:"Хто за що відповідає. У перший місяць я писала всім поспіль.",
+              feedback:"О, це вже не small talk", warmthChange:+10, nextTurnId:"turn_3_open" },
+            { id:"t2o_safe", quality:"safe",
+              text:"Зате кава непогана. Вже щось.",
+              response:"Так, з цим пощастило.",
+              feedback:"Розмова тримається, але ледве", warmthChange:+2, nextTurnId:"turn_3_surface" },
+            { id:"t2o_risky", quality:"risky",
+              text:"Три роки — і досі не розумієш? У мене вже паніка.",
+              response:"О, не хвилюйся. Тут половина офісу досі тисне навмання.",
+              feedback:"Трохи зухвало, але вона усміхнулась", warmthChange:+6, nextTurnId:"turn_3_open" },
+            { id:"t2o_weak", quality:"weak",
+              text:"Ясно. Ну, розберуся якось.",
+              response:"Та звісно розберешся.",
+              feedback:"Людина вже потяглася до телефону", warmthChange:-8, nextTurnId:"turn_3_surface" }
+          ]
+        },
+
+        turn_3_open: {
+          id:"turn_3_open",
+          speakerText:"Хто за що відповідає. У перший місяць я писала всім поспіль.",
+          answers:[
+            { id:"t3o_strong", quality:"strong",
+              text:"І хто першим попросив більше йому не писати?",
+              response:"Наш фіндиректор. Я тричі питала його, де замовити канцелярію.",
+              feedback:"Ти дала людині тему, а не допит", warmthChange:+10, nextTurnId:"turn_4_open" },
+            { id:"t3o_safe", quality:"safe",
+              text:"Напевно, з часом звикаєш.",
+              response:"Звикаєш. Просто потрібен час.",
+              feedback:"Технічно діалог триває", warmthChange:+2, nextTurnId:"turn_4_surface" },
+            { id:"t3o_risky", quality:"risky",
+              text:"Тобто писати всім одразу — не рекомендована стратегія?",
+              response:"Скажімо так, у мене досі є фанати того періоду.",
+              feedback:"Гумор зайшов — вона сміється", warmthChange:+8, nextTurnId:"turn_4_open" },
+            { id:"t3o_weak", quality:"weak",
+              text:"Зрозуміло. Я думаю, в мене так не буде.",
+              response:"Можливо. Усім по-різному.",
+              feedback:"Ти щойно зачинила відкриті двері", warmthChange:-8, nextTurnId:"turn_4_surface" }
+          ]
+        },
+
+        turn_4_open: {
+          id:"turn_4_open",
+          speakerText:"Наш фіндиректор. Я тричі питала його, де замовити канцелярію.",
+          answers:[
+            { id:"t4o_strong", quality:"strong",
+              text:"Сильний старт. А хто тебе тоді врятував?",
+              response:"Дівчина з продакшену. Сама підійшла, побачивши моє обличчя біля принтера.",
+              feedback:"Розмова пішла вглиб", warmthChange:+10, nextTurnId:"turn_5_open" },
+            { id:"t4o_safe", quality:"safe",
+              text:"Уявляю його обличчя на третій раз.",
+              response:"О, обличчя було незабутнє.",
+              feedback:"Мило, але тема майже згасла", warmthChange:+3, nextTurnId:"turn_5_surface" },
+            { id:"t4o_risky", quality:"risky",
+              text:"А можна цей список контактів, поки я теж не пішла до нього по каву?",
+              response:"Ха, тримай. Рятую тебе від легендарного старту.",
+              feedback:"Зухвало — і влучно", warmthChange:+8, nextTurnId:"turn_5_open" },
+            { id:"t4o_weak", quality:"weak",
+              text:"Ну, буває. Ок.",
+              response:"Ага. Ну, ти розберешся.",
+              feedback:"Розмова пішла по воду", warmthChange:-9, nextTurnId:"turn_5_surface" }
+          ]
+        },
+
+        turn_5_open: {
+          id:"turn_5_open",
+          speakerText:"Дівчина з продакшену. Сама підійшла, побачивши моє обличчя біля принтера.",
+          answers:[
+            { id:"t5o_strong", quality:"strong",
+              text:"А що в тебе було за обличчя, що людина аж підійшла рятувати?",
+              response:"Обличчя людини, яка щойно надіслала тестове замовлення на 400 пачок паперу.",
+              feedback:"Ти витягаєш справжню історію", warmthChange:+11, nextTurnId:"turn_6_open" },
+            { id:"t5o_safe", quality:"safe",
+              text:"Добре, коли хтось сам підходить.",
+              response:"Так, мені пощастило з нею.",
+              feedback:"Тепло, але поверхнево", warmthChange:+3, nextTurnId:"turn_6_surface" },
+            { id:"t5o_risky", quality:"risky",
+              text:"То в вас тут рятують за обличчям? Запамʼятаю вираз на всяк випадок.",
+              response:"Раджу. Мене врятувало те, що я виглядала на межі.",
+              feedback:"Жарт влучив у тему", warmthChange:+7, nextTurnId:"turn_6_open" },
+            { id:"t5o_weak", quality:"weak",
+              text:"Зрозуміло. Корисно знати.",
+              response:"Ну так.",
+              feedback:"Ти кивнула й тема згасла", warmthChange:-8, nextTurnId:"turn_6_surface" }
+          ]
+        },
+
+        turn_6_open: {
+          id:"turn_6_open",
+          speakerText:"Обличчя людини, яка щойно надіслала тестове замовлення на 400 пачок паперу.",
+          answers:[
+            { id:"t6o_strong", quality:"strong",
+              text:"Чекай, 400 пачок реально приїхали?",
+              response:"Приїхали. Дві. Решту встигли скасувати. Одну досі використовуємо.",
+              feedback:"О, це вже улюблена історія офісу", warmthChange:+11, nextTurnId:"turn_7_open" },
+            { id:"t6o_safe", quality:"safe",
+              text:"Класична помилка новачка.",
+              response:"О так, фірмова.",
+              feedback:"Тримається на гуморі", warmthChange:+3, nextTurnId:"turn_7_surface" },
+            { id:"t6o_risky", quality:"risky",
+              text:"Тобто моя планка на сьогодні вже не «зганьбитися», а «не замовити 400 пачок»?",
+              response:"Саме так. Ти вже виграєш.",
+              feedback:"Самоіронія зблизила вас", warmthChange:+8, nextTurnId:"turn_7_open" },
+            { id:"t6o_weak", quality:"weak",
+              text:"Ого. Ну, всяке буває.",
+              response:"Буває-буває.",
+              feedback:"Ти змахнула історію зі столу", warmthChange:-8, nextTurnId:"turn_7_surface" }
+          ]
+        },
+
+        turn_7_open: {
+          id:"turn_7_open",
+          speakerText:"Приїхали. Дві. Решту встигли скасувати. Одну досі використовуємо.",
+          answers:[
+            { id:"t7o_strong", quality:"strong",
+              text:"І що, та дівчина після цього стала тебе опікати?",
+              response:"Типу того. Показала, до кого з чим іти, де нормальна кава, кого уникати на дейлі.",
+              feedback:"Ти ведеш до серця історії", warmthChange:+11, nextTurnId:"turn_8_open" },
+            { id:"t7o_safe", quality:"safe",
+              text:"Хоч папером на рік запаслися.",
+              response:"На три. Памʼять про мій дебют.",
+              feedback:"Смішно, але тема буксує", warmthChange:+3, nextTurnId:"turn_8_surface" },
+            { id:"t7o_risky", quality:"risky",
+              text:"Покажеш ту саму пачку? Хочу доторкнутися до легенди.",
+              response:"Обовʼязково. Вона в нас майже реліквія.",
+              feedback:"Вона сміється — ви вже свої", warmthChange:+8, nextTurnId:"turn_8_open" },
+            { id:"t7o_weak", quality:"weak",
+              text:"Економно вийшло, по суті.",
+              response:"Можна й так сказати.",
+              feedback:"Ти звела історію до бухгалтерії", warmthChange:-8, nextTurnId:"turn_8_surface" }
+          ]
+        },
+
+        turn_8_open: {
+          id:"turn_8_open",
+          speakerText:"Типу того. Показала, до кого з чим іти, де нормальна кава, кого уникати на дейлі.",
+          answers:[
+            { id:"t8o_strong", quality:"strong",
+              text:"А ви потім подружилися чи просто колеги, що вижили разом?",
+              response:"Подружилися. Хоча почалося саме з «разом вижили».",
+              feedback:"Ти {дійшла|дійшов|дійшов(ла)} до людського", warmthChange:+11, nextTurnId:"turn_9_open" },
+            { id:"t8o_safe", quality:"safe",
+              text:"Корисна людина в офісі.",
+              response:"Найкорисніша, чесно.",
+              feedback:"Тепло, але без глибини", warmthChange:+3, nextTurnId:"turn_9_surface" },
+            { id:"t8o_risky", quality:"risky",
+              text:"А мені такого гіда видають чи треба теж щось масштабно зіпсувати?",
+              response:"Можу бути твоїм гідом. Зіпсувати завжди встигнеш.",
+              feedback:"Вона фактично запропонувала допомогу", warmthChange:+9, nextTurnId:"turn_9_open" },
+            { id:"t8o_weak", quality:"weak",
+              text:"Зрозуміло. Дякую, що розказала.",
+              response:"Та нема за що.",
+              feedback:"Ти ввічливо закрила тему", warmthChange:-8, nextTurnId:"turn_9_surface" }
+          ]
+        },
+
+        turn_9_open: {
+          id:"turn_9_open",
+          speakerText:"Подружилися. Хоча почалося саме з «разом вижили».",
+          answers:[
+            { id:"t9o_strong", quality:"strong",
+              text:"Тоді розкажи мені те, що тоді розказала вона. З чого взагалі почати, щоб не стати наступною легендою про папір?",
+              response:"FINAL",
+              feedback:"Ти замкнула коло — і отримала справжню історію", warmthChange:+12, nextTurnId:"FINAL" },
+            { id:"t9o_safe", quality:"safe",
+              text:"Приємно, коли є з ким вижити.",
+              response:"О так. Без цього перший рік був би іншим.",
+              feedback:"Тепло, але без переходу до тебе", warmthChange:+3, nextTurnId:"turn_10_surface" },
+            { id:"t9o_risky", quality:"risky",
+              text:"Можеш бути моєю «дівчиною з продакшену»? Вакансія, схоже, відкрита.",
+              response:"FINAL",
+              feedback:"Зухвало — і вона погодилась", warmthChange:+10, nextTurnId:"FINAL" },
+            { id:"t9o_weak", quality:"weak",
+              text:"Класна історія. Ну, піду розбиратися.",
+              response:"Давай. Удачі там.",
+              feedback:"Ти вийшла з розмови за крок до фіналу", warmthChange:-10, nextTurnId:"turn_10_surface" }
+          ]
+        },
+
+        // ── ПОВЕРХНЕВА ГІЛКА (тихо згасає) ──
+        turn_2_surface: {
+          id:"turn_2_surface",
+          speakerText:"Вітаю. Я тут майже три роки.",
+          answers:[
+            { id:"t2s_strong", quality:"strong",
+              text:"Три роки — то ти точно знаєш, де тут найкраща кава й куди не варто лізти.",
+              response:"О, на це питання я можу відповідати годину.",
+              feedback:"О, ти намацала живу тему", warmthChange:+9, nextTurnId:"turn_3_open" },
+            { id:"t2s_safe", quality:"safe",
+              text:"Ого, довго.",
+              response:"Ну, спочатку було складно зрозуміти, хто за що відповідає.",
+              feedback:"Розмова тримається", warmthChange:+2, nextTurnId:"turn_3_surface" },
+            { id:"t2s_risky", quality:"risky",
+              text:"Три роки в одному місці? Поважаю витримку.",
+              response:"Ха, це ти ще зарплатну відомість не бачила.",
+              feedback:"Ризик зайшов — лід трохи тріснув", warmthChange:+6, nextTurnId:"turn_3_open" },
+            { id:"t2s_weak", quality:"weak",
+              text:"Зрозуміло. Дякую.",
+              response:"Та нема за що.",
+              feedback:"Розмова формально жива, емоційно — ні", warmthChange:-6, nextTurnId:"turn_3_surface" }
+          ]
+        },
+
+        turn_3_surface: {
+          id:"turn_3_surface",
+          speakerText:"Ну, спочатку було складно зрозуміти, хто за що відповідає.",
+          answers:[
+            { id:"t3s_strong", quality:"strong",
+              text:"І до кого ти тоді зверталася, коли взагалі нічого не розуміла?",
+              response:"Була одна дівчина з продакшену. Вона мене буквально врятувала.",
+              feedback:"О, це вже справжня розмова", warmthChange:+9, nextTurnId:"turn_4_open" },
+            { id:"t3s_safe", quality:"safe",
+              text:"Напевно, з часом звикаєш.",
+              response:"Звісно. Можу скинути тобі список контактів, мені свого часу допоміг.",
+              feedback:"Розмова тримається", warmthChange:+2, nextTurnId:"turn_4_surface" },
+            { id:"t3s_risky", quality:"risky",
+              text:"Тобто писати всім одразу — не рекомендована стратегія?",
+              response:"Ха. Ну, скажімо, я так робила. Не повторюй.",
+              feedback:"Гумор дав розмові секунду життя", warmthChange:+6, nextTurnId:"turn_4_open" },
+            { id:"t3s_weak", quality:"weak",
+              text:"Я думаю, розберуся.",
+              response:"Звісно, розберешся.",
+              feedback:"Ти ввічливо зачинила ще одні двері", warmthChange:-8, nextTurnId:"turn_4_surface" }
+          ]
+        },
+
+        turn_4_surface: {
+          id:"turn_4_surface",
+          speakerText:"Можу скинути тобі список контактів, він мені свого часу дуже допоміг.",
+          answers:[
+            { id:"t4s_strong", quality:"strong",
+              text:"Давай. А хто тебе тоді цим списком, по суті, врятував?",
+              response:"Дівчина з продакшену. Ціла історія, насправді.",
+              feedback:"В останній момент ти відкрила розмову", warmthChange:+9, nextTurnId:"turn_5_open" },
+            { id:"t4s_safe", quality:"safe",
+              text:"Давай, зайвим не буде.",
+              response:"Окей, надішлю. Мене тоді одна колега буквально врятувала.",
+              feedback:"Не провал, але й не магія", warmthChange:+2, nextTurnId:"turn_5_surface" },
+            { id:"t4s_risky", quality:"risky",
+              text:"Скидай. Я загублю його до обіду, але спробую.",
+              response:"Тоді продубльую в трьох месенджерах.",
+              feedback:"Ви вже майже працюєте в одному процесі", warmthChange:+4, nextTurnId:"turn_5_surface" },
+            { id:"t4s_weak", quality:"weak",
+              text:"Дякую. Думаю, цього вистачить.",
+              response:"Окей.",
+              feedback:"Людина подумки повернулася до ноутбука", warmthChange:-8, nextTurnId:"turn_5_surface" }
+          ]
+        },
+
+        turn_5_surface: {
+          id:"turn_5_surface",
+          speakerText:"Мене тоді одна колега буквально врятувала в перший день.",
+          answers:[
+            { id:"t5s_strong", quality:"strong",
+              text:"О, а що сталося? Звучить як ціла історія.",
+              response:"О, історія знатна. Я в перший день влаштувала невеликий паперовий апокаліпсис.",
+              feedback:"В останню секунду ти витягла розмову", warmthChange:+9, nextTurnId:"turn_6_open" },
+            { id:"t5s_safe", quality:"safe",
+              text:"Класно, що такі люди є.",
+              response:"Ага. Пощастило.",
+              feedback:"Тепло, але без продовження", warmthChange:+1, nextTurnId:"turn_6_surface" },
+            { id:"t5s_risky", quality:"risky",
+              text:"Сподіваюся, мене теж хтось так врятує. Бажано до обіду.",
+              response:"Побачимо. Тут рятують вибірково.",
+              feedback:"Усмішка є, історії — ні", warmthChange:+3, nextTurnId:"turn_6_surface" },
+            { id:"t5s_weak", quality:"weak",
+              text:"Класно.",
+              response:"Ну, тоді побачимось.",
+              feedback:"Розмова тихо завершилася", warmthChange:-8, nextTurnId:"turn_6_surface" }
+          ]
+        },
+
+        turn_6_surface: {
+          id:"turn_6_surface",
+          speakerText:"Ну, в цілому тут непогано. Швидко звикнеш.",
+          answers:[
+            { id:"t6s_strong", quality:"strong",
+              text:"А що для тебе стало переломним моментом, коли відчула, що звикла?",
+              response:"О, гарне питання. Десь на третьому місяці. Повʼязано з однією людиною.",
+              feedback:"Ти знову відкрила розмову", warmthChange:+9, nextTurnId:"turn_7_open" },
+            { id:"t6s_safe", quality:"safe",
+              text:"Сподіваюся. Дякую.",
+              response:"Та звикнеш, не переживай.",
+              feedback:"Ввічливо й нейтрально", warmthChange:+1, nextTurnId:"turn_7_surface" },
+            { id:"t6s_risky", quality:"risky",
+              text:"«Швидко звикнеш» звучить саме так, як кажуть перед чимось страшним.",
+              response:"Ха. Ні-ні, тут правда нормально.",
+              feedback:"Жарт трохи розрядив повітря", warmthChange:+4, nextTurnId:"turn_7_surface" },
+            { id:"t6s_weak", quality:"weak",
+              text:"Ок, дякую.",
+              response:"Ага.",
+              feedback:"Ще одна тиха відповідь", warmthChange:-8, nextTurnId:"turn_7_surface" }
+          ]
+        },
+
+        turn_7_surface: {
+          id:"turn_7_surface",
+          speakerText:"Ну, гарного тобі першого дня. Якщо що — питай.",
+          answers:[
+            { id:"t7s_strong", quality:"strong",
+              text:"Скажу одразу: «якщо що» в мене вже є. З чого тут узагалі починають?",
+              response:"О, окей, сідай ближче. Почнемо з головного.",
+              feedback:"Ти зачепилася за «питай» — і не дала розмові піти", warmthChange:+10, nextTurnId:"turn_8_open" },
+            { id:"t7s_safe", quality:"safe",
+              text:"Дякую, обовʼязково.",
+              response:"Ага, давай.",
+              feedback:"Ввічливе прощання", warmthChange:0, nextTurnId:"turn_8_surface" },
+            { id:"t7s_risky", quality:"risky",
+              text:"«Якщо що» — це я через пʼять хвилин повернуся, чесно попереджаю.",
+              response:"Ха, чекатиму.",
+              feedback:"Мило, але розмова вже згортається", warmthChange:+2, nextTurnId:"turn_8_surface" },
+            { id:"t7s_weak", quality:"weak",
+              text:"Дякую. Гарного дня.",
+              response:"І тобі.",
+              feedback:"Ти попрощалася, не почавши", warmthChange:-9, nextTurnId:"turn_8_surface" }
+          ]
+        },
+
+        turn_8_surface: {
+          id:"turn_8_surface",
+          speakerText:"(вона вже напівобернулась до свого столу)",
+          answers:[
+            { id:"t8s_strong", quality:"strong",
+              text:"Слухай, поки не пішла — за яким столом ти сидиш? Раптом я заблукаю.",
+              response:"Он там, біля вікна. Заблукаєш — кричи, я почую.",
+              feedback:"Ти в останню мить лишила собі контакт", warmthChange:+8, nextTurnId:"turn_9_surface" },
+            { id:"t8s_safe", quality:"safe",
+              text:"Ще раз дякую за допомогу.",
+              response:"Та нема за що. Бувай.",
+              feedback:"Чемно — і все", warmthChange:-2, nextTurnId:"turn_9_surface" },
+            { id:"t8s_risky", quality:"risky",
+              text:"Якщо знайдеш мене ввечері під кавомашиною — знай, я програла.",
+              response:"Домовились, рятувальний загін напоготові.",
+              feedback:"Усмішка наостанок", warmthChange:+2, nextTurnId:"turn_9_surface" },
+            { id:"t8s_weak", quality:"weak",
+              text:"Добре. Дякую.",
+              response:"Ага.",
+              feedback:"Розмова майже згасла", warmthChange:-8, nextTurnId:"turn_9_surface" }
+          ]
+        },
+
+        turn_9_surface: {
+          id:"turn_9_surface",
+          speakerText:"Ну все, я побігла. Купа справ перед дейлі.",
+          answers:[
+            { id:"t9s_strong", quality:"strong",
+              text:"Тоді одне швидке: до кого бігти першим, якщо щось зламаю?",
+              response:"До мене. Серйозно. Скину контакт — пиши.",
+              feedback:"Ти вихопила контакт буквально на бігу", warmthChange:+8, nextTurnId:"turn_10_surface" },
+            { id:"t9s_safe", quality:"safe",
+              text:"Звісно, біжи. Ще побачимось.",
+              response:"Ага, побачимось.",
+              feedback:"Тепло, але порожньо", warmthChange:-2, nextTurnId:"turn_10_surface" },
+            { id:"t9s_risky", quality:"risky",
+              text:"Дейли — це ж не те саме, де всі вдають, що працюють по черзі?",
+              response:"Ха, майже. Ну все, побігла.",
+              feedback:"Жарт навздогін", warmthChange:0, nextTurnId:"turn_10_surface" },
+            { id:"t9s_weak", quality:"weak",
+              text:"Ок, бувай.",
+              response:"Бувай.",
+              feedback:"Розмова закінчилась нічим", warmthChange:-8, nextTurnId:"turn_10_surface" }
+          ]
+        },
+
+        // ── ХІД 10: спільний фінальний вибір для поверхневої гілки ──
+        turn_10_surface: {
+          id:"turn_10_surface",
+          speakerText:"(ще секунда — і вона піде)",
+          answers:[
+            { id:"t10s_strong", quality:"strong",
+              text:"Стоп, останнє: а в тебе самої перший день був жахливий чи це тільки я панікую?",
+              response:"FINAL",
+              feedback:"На останньому подиху ти витягла справжню розмову", warmthChange:+10, nextTurnId:"FINAL" },
+            { id:"t10s_safe", quality:"safe",
+              text:"Гарного дейлі. Дякую ще раз.",
+              response:"Дякую. Бувай!",
+              feedback:"Розмова завершилась ввічливо й порожньо", warmthChange:-3, nextTurnId:"END_SURFACE" },
+            { id:"t10s_risky", quality:"risky",
+              text:"Якщо я виживу до обіду — з тебе екскурсія до нормальної кави.",
+              response:"Домовились! Усе, побігла.",
+              feedback:"Усмішка є, але вона вже пішла", warmthChange:0, nextTurnId:"END_SURFACE" },
+            { id:"t10s_weak", quality:"weak",
+              text:"Ок. Дякую.",
+              response:"Ага, бувай.",
+              feedback:"Розмова просто тихо завершилася", warmthChange:-6, nextTurnId:"END_SURFACE" }
+          ]
+        }
+      },
+
+      // фінальна історія (нагорода) — окремим ходом НЕ рахується
+      final: {
+        lines:[
+          "Чесно? У перший день я надіслала фіндиректору три повідомлення про канцелярію й замовила 400 пачок паперу.",
+          "Та сама дівчина з продакшену побачила моє обличчя, скинула список контактів і пояснила, до кого з чим іти.",
+          "Ми досі дружимо. Через неї я тут і залишилася. Ходімо, покажу, де нормальна кава — і за ким не стояти в черзі."
+        ],
+        feedback:"Ти не просто {підтримала|підтримав|підтримав(ла)} розмову — {дійшла|дійшов|дійшов(ла)} до справжньої історії, маєш контакт, карту офісу й шанс на нормальну каву."
+      },
+      // тихий фінал поверхневої гілки (без особистої історії)
+      endSurface: {
+        feedback:"Розмова не провалилася. Вона просто тихо завершилася, не встигнувши початися."
+      }
+    }
+  ]
+};
+</script>
+
+<!-- =================================================================
+     STORAGE + AUTH + BACKEND HOOKS
+     Усе, що пише/читає прогрес, проходить через ці модулі.
+     Щоб підключити реальний бекенд — заміни тіла методів (див. інструкцію).
+     ================================================================= -->
+<script>
+const STORAGE_KEY = "laba_softskills_v1";
+
+const Storage = {
+  load(){
+    try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || Storage.empty(); }
+    catch(e){ return Storage.empty(); }
+  },
+  save(data){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }catch(e){}
+  },
+  empty(){
+    return {
+      user:{ isLoggedIn:false, email:null },
+      guest:{ date:null, attemptsToday:0 },
+      progress:{} // progress[game_name] = {...}
+    };
+  }
+};
+
+/* ---- AUTH (mock, локальний) ----
+   BACKEND HOOK: замінити login/logout на реальні виклики API/SSO. */
+const Auth = {
+  isLoggedIn(){ return !!Storage.load().user.isLoggedIn; },
+  user(){ return Storage.load().user; },
+  login(email){
+    const d = Storage.load();
+    d.user = { isLoggedIn:true, email: email || "demo@laba.ua" };
+    Storage.save(d);
+    GA.fire(CONFIG.events.signup, { method:"mock" });
+    return d.user;
+  },
+  logout(){
+    const d = Storage.load();
+    d.user = { isLoggedIn:false, email:null };
+    Storage.save(d);
+  }
+};
+
+/* ---- GUEST LIMIT ---- */
+const Guest = {
+  today(){ return new Date().toISOString().slice(0,10); },
+  state(){
+    const d = Storage.load();
+    if(d.guest.date !== Guest.today()){ d.guest = { date:Guest.today(), attemptsToday:0 }; Storage.save(d); }
+    return Storage.load().guest;
+  },
+  attemptsLeft(){
+    if(Auth.isLoggedIn()) return Infinity;
+    return Math.max(0, CONFIG.guestDailyLimit - Guest.state().attemptsToday);
+  },
+  registerAttempt(){
+    if(Auth.isLoggedIn()) return;
+    const d = Storage.load();
+    if(d.guest.date !== Guest.today()) d.guest = { date:Guest.today(), attemptsToday:0 };
+    d.guest.attemptsToday += 1;
+    Storage.save(d);
+  }
+};
+
+/* ---- PROGRESS + STREAK (для авторизованих) ----
+   BACKEND HOOK: Backend.syncProgress() — точка синхронізації з сервером. */
+const Progress = {
+  get(){
+    const d = Storage.load();
+    return d.progress[CONFIG.game_name] || {
+      streak:0, longestStreak:0, lastPlayedDate:null,
+      bestTurns:0, totalTurns:0, gamesPlayed:0, completed:0,
+      playedToday:0, history:[]
+    };
+  },
+  record(result){
+    const d = Storage.load();
+    const p = d.progress[CONFIG.game_name] || {
+      streak:0, longestStreak:0, lastPlayedDate:null,
+      bestTurns:0, totalTurns:0, gamesPlayed:0, completed:0,
+      playedToday:0, history:[]
+    };
+    const today = Guest.today();
+
+    // streak: рахуємо тільки для авторизованих
+    if(Auth.isLoggedIn()){
+      const y = new Date(Date.now()-86400000).toISOString().slice(0,10);
+      if(p.lastPlayedDate === today){ /* того ж дня — streak не чіпаємо */ }
+      else if(p.lastPlayedDate === y){ p.streak += 1; }
+      else { p.streak = 1; }
+      p.longestStreak = Math.max(p.longestStreak, p.streak);
+      p.playedToday = (p.lastPlayedDate === today ? p.playedToday : 0) + 1;
+      p.lastPlayedDate = today;
+    }
+
+    p.gamesPlayed += 1;
+    p.totalTurns += result.turnsTaken;
+    p.bestTurns = Math.max(p.bestTurns, result.turnsTaken);
+    if(result.statusKey === "saved") p.completed += 1;
+    p.history.unshift({
+      date:today, scenario:result.scenarioName,
+      turns:result.turnsTaken, warmth:result.maxWarmth,
+      status:result.statusKey, time:result.timeSec
+    });
+    p.history = p.history.slice(0,20);
+
+    d.progress[CONFIG.game_name] = p;
+    Storage.save(d);
+    Backend.syncProgress(p); // hook
+    return p;
+  },
+  avgTurns(){
+    const p = Progress.get();
+    return p.gamesPlayed ? Math.round(p.totalTurns / p.gamesPlayed * 10)/10 : 0;
+  }
+};
+
+/* ---- BACKEND HOOKS (заглушки) ----
+   Підключення реального бекенду: реалізувати ці три методи. */
+const Backend = {
+  enabled:false,
+  async fetchProgress(){ /* GET /api/softskills/progress?game=... */ return null; },
+  async syncProgress(p){ if(!Backend.enabled) return; /* POST /api/softskills/progress */ },
+  async logLead(lead){ if(!Backend.enabled) return; /* POST /api/leads */ }
+};
+
+/* ---- ANALYTICS (GA4 / dataLayer) ---- */
+const GA = {
+  fire(event, params){
+    const payload = Object.assign({ event, game_name:CONFIG.game_name, article_slug:CONFIG.article_slug }, params||{});
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push(payload);
+    if(typeof window.gtag === "function") window.gtag("event", event, payload);
+    // console.log("GA →", payload); // розкоментуй для дебагу
+  }
+};
+</script>
+
+<!-- =================================================================
+     ENGINE
+     ================================================================= -->
+<script>
+const app = document.getElementById('app');
+const U = CONFIG.ui;
+
+// стан партії
+// currentTurnId — id поточного ходу в дереві
+// counts — лічильник категорій (внутрішній, гравцю не показуємо)
+// reachedStory — чи дійшов гравець до особистої історії
+let scenario=null, scenarioIdx=0, currentTurnId=null, turnsTaken=0,
+    warmth=0, maxWarmth=0, counts=null, reachedStory=false,
+    startTs=0, chatLog=[], locked=false, playerGender="f";
+
+let toastTimer=null;
+
+/* ---- helpers ---- */
+function shuffle(a){const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function clamp(n){return Math.max(0,Math.min(100,n));}
+function todayScenarioIndex(){
+  const epochDay = Math.floor(Date.now()/86400000);
+  return epochDay % CONFIG.scenarios.length;
+}
+/* підстановка роду гравця: {жіноче|чоловіче|нейтральне} */
+function gen(text){
+  if(text==null) return text;
+  return String(text).replace(/\{([^{}|]*)\|([^{}|]*)\|([^{}]*)\}/g, (_,f,m,n)=>
+    playerGender==="f" ? f : (playerGender==="m" ? m : n));
+}
+
+function topbar(showHelp){
+  const u = Auth.isLoggedIn()
+    ? `<span class="userchip">${esc(Auth.user().email)} · <a onclick="doLogout()">вийти</a></span>`
+    : '';
+  return `<div class="topbar">
+    <span class="logo">${CONFIG.brand.logo} <span>· ${CONFIG.brand.tagline}</span></span>
+    <span class="right">${u}<span class="tag">${esc(scenario?scenario.tag:'розмова дня')}</span>${showHelp?`<button class="help-btn" onclick="openHelp()" aria-label="Як грати">?</button>`:''}</span>
+  </div>`;
+}
+
+function floatToast(msg){
+  const t=document.getElementById('floattoast'); if(!t) return;
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),1900);
+}
+
+/* ---- intro ---- */
+function renderIntro(){
+  scenarioIdx = todayScenarioIndex();
+  const sc = CONFIG.scenarios[scenarioIdx];
+  GA.fire(CONFIG.events.view, { scenario_name:sc.name, is_logged_in:Auth.isLoggedIn() });
+  const stepsHtml = U.steps.map((s,i)=>`<div class="rule"><span class="num">${i+1}</span><span class="txt">${s}</span></div>`).join('');
+  const ctx = sc.context ? `<div class="context-box">📍 ${esc(sc.context)}</div>` : '';
+  app.innerHTML = topbar(false) + `
+    <div class="intro fade">
+      <div class="mascot">${U.mascot}</div>
+      <h1>${esc(U.title)}</h1>
+      <p class="lede">${U.lede}</p>
+      <div class="scenario-pill">Сьогодні: <b>${esc(sc.name)}</b></div>
+      ${ctx}
+      <div class="steps">${stepsHtml}</div>
+      <button class="btn" onclick="onStartClick()">${esc(U.startBtn)}</button>
+    </div>`;
+}
+
+/* ---- start (з перевіркою ліміту) ---- */
+function onStartClick(){
+  if(Guest.attemptsLeft() <= 0){
+    GA.fire(CONFIG.events.limit, { daily_attempt_number:CONFIG.guestDailyLimit });
+    return renderLimit();
+  }
+  renderGenderPick();
+}
+
+/* ---- вибір статі гравця ---- */
+function renderGenderPick(){
+  app.innerHTML = topbar(false) + `
+    <div class="gate fade">
+      <div class="emoji">🎭</div>
+      <h2>${esc(U.genderTitle)}</h2>
+      <p>${esc(U.genderText)}</p>
+      <div class="answers" style="margin-top:6px">
+        <button class="answer" onclick="startGame('f')">${esc(U.genderFemale)}</button>
+        <button class="answer" onclick="startGame('m')">${esc(U.genderMale)}</button>
+      </div>
+    </div>`;
+}
+
+function startGame(gender){
+  playerGender = gender || "f";
+  scenarioIdx = todayScenarioIndex();
+  scenario = CONFIG.scenarios[scenarioIdx];
+  warmth=scenario.startWarmth; maxWarmth=warmth;
+  turnsTaken=0; reachedStory=false; locked=false; startTs=Date.now();
+  counts={ strong:0, safe:0, risky:0, weak:0 };
+  chatLog = (scenario.opening||[]).slice();
+  currentTurnId = scenario.startTurn;
+  Guest.registerAttempt();
+  GA.fire(CONFIG.events.start, {
+    scenario_name:scenario.name, is_logged_in:Auth.isLoggedIn(), player_gender:playerGender,
+    daily_attempt_number: Auth.isLoggedIn()?null:Guest.state().attemptsToday, current_streak:Progress.get().streak
+  });
+  loadTurn();
+}
+
+function loadTurn(){
+  locked=false;
+  const turn = scenario.turns[currentTurnId];
+  // репліка співрозмовника зверху ходу — лише якщо її ще НЕ показала попередня відповідь
+  const last = chatLog[chatLog.length-1];
+  const alreadyShown = last && last.who==="them" && last.text===turn.speakerText;
+  if(turn.speakerText && !alreadyShown){
+    chatLog.push({ who:"them", text:turn.speakerText });
+  }
+  renderGame();
+}
+
+/* ---- game screen ---- */
+function renderGame(){
+  const turn = scenario.turns[currentTurnId];
+  const warmthPct = clamp(warmth);
+  const total = scenario.totalTurns || 10;
+  const cold = warmth < 35;        // холодний стан → лід+сніжинка
+  const icon = cold ? "❄️" : "🔥";
+
+  const bubbles = chatLog.map(m=>{
+    if(m.who==="feedback")
+      return `<div class="feedback ${m.tone||''}">${esc(gen(m.text))}</div>`;
+    const who = m.who==="them" ? "Співрозмовниця" : "Ти";
+    return `<div class="bubble ${m.who}"><div class="who">${who}</div>${esc(gen(m.text))}</div>`;
+  }).join('');
+
+  // 10 сегментів шкали, заповнення пропорційне теплу
+  const filledSegs = Math.round((warmthPct/100)*total);
+  const segs = Array.from({length:total},(_,i)=>
+    `<span class="seg ${i<filledSegs?'on':''}"></span>`).join('');
+
+  // 4 картки — у випадковому порядку, без міток якості
+  const order = locked ? turn.answers : shuffle(turn.answers);
+  const cardsHtml = order.map(a=>
+    `<button class="answer" ${locked?'disabled':`onclick="choose('${a.id}')"`}>${esc(gen(a.text))}</button>`
+  ).join('');
+
+  app.innerHTML = topbar(true) + `
+    <div class="fade">
+      <div class="warmth ${cold?'cold':'warm'}" id="warmthBar">
+        <div class="wrow">
+          <span class="wlabel">${icon} ${esc(U.warmthLabel)}</span>
+          <span class="wturn">${turnsTaken+1} / ${total}</span>
+        </div>
+        <div class="segs">${segs}</div>
+      </div>
+      <div class="chat" id="chat">${bubbles}</div>
+      <div class="ask">${esc(U.askLabel)}</div>
+      <div class="answers" id="answers">${cardsHtml}</div>
+    </div>`;
+  const chat=document.getElementById('chat'); if(chat) chat.scrollTop=chat.scrollHeight;
+}
+
+/* ---- вибір репліки ---- */
+function choose(answerId){
+  if(locked) return;
+  const turn = scenario.turns[currentTurnId];
+  const a = turn.answers.find(x=>x.id===answerId);
+  if(!a) return;
+  locked = true;                       // блокуємо всі картки до переходу
+
+  turnsTaken++;
+  counts[a.quality] = (counts[a.quality]||0) + 1;
+  warmth = clamp(warmth + (a.warmthChange||0));
+  maxWarmth = Math.max(maxWarmth, warmth);
+  const tone = (a.warmthChange||0) > 4 ? "good" : ((a.warmthChange||0) < 0 ? "bad" : "");
+
+  GA.fire(CONFIG.events.turn, {
+    scenario_name:scenario.name, turn_number:turnsTaken, conversation_warmth:warmth,
+    result_type:a.quality, is_logged_in:Auth.isLoggedIn()
+  });
+  if(a.quality==="weak") GA.fire(CONFIG.events.weak, { scenario_name:scenario.name, turn_number:turnsTaken, result_type:a.quality });
+
+  // 1) репліка гравця в чат
+  chatLog.push({ who:"me", text:a.text });
+  renderGame();
+
+  const goesFinal = a.nextTurnId==="FINAL";
+  const goesEnd   = a.nextTurnId==="END_SURFACE";
+
+  // 2) відповідь співрозмовника (для FINAL — фінальну історію показуємо окремо)
+  setTimeout(()=>{
+    if(a.response && a.response!=="FINAL"){ chatLog.push({ who:"them", text:a.response }); renderGame(); }
+    // 3) feedback
+    setTimeout(()=>{
+      chatLog.push({ who:"feedback", text:a.feedback, tone });
+      renderGame(); floatToast(gen(a.feedback));
+
+      // 4) тепло на нулі → тихий фінал незалежно від nextTurnId
+      if(warmth<=0){ return setTimeout(()=>finishSurface(), 950); }
+
+      if(goesFinal){ return setTimeout(playFinalStory, 900); }
+      if(goesEnd){ return setTimeout(finishSurface, 950); }
+
+      // 5) перехід до наступного ходу
+      currentTurnId = a.nextTurnId;
+      setTimeout(loadTurn, 900);
+    }, 380);
+  }, 480);
+}
+
+/* ---- фінальна історія (нагорода, без вибору) ---- */
+function playFinalStory(){
+  reachedStory = true;
+  const lines = scenario.final.lines.slice();
+  let i=0;
+  (function step(){
+    if(i<lines.length){
+      chatLog.push({ who:"them", text:lines[i] });
+      renderGame(); i++;
+      setTimeout(step, 1100);
+    } else {
+      chatLog.push({ who:"feedback", text:scenario.final.feedback, tone:"good" });
+      renderGame();
+      setTimeout(()=>finish(true), 1300);
+    }
+  })();
+}
+
+/* тихе завершення поверхневої гілки (без особистої історії) */
+function finishSurface(){
+  const fb = (scenario.endSurface && scenario.endSurface.feedback) || "Розмова тихо завершилася.";
+  chatLog.push({ who:"feedback", text:fb, tone:"" });
+  renderGame();
+  setTimeout(()=>finish(false), 1100);
+}
+
+/* ---- finish ---- */
+// результат за теплом + к-стю ходів + чи дійшла до особистої історії
+function statusKeyFor(){
+  if(reachedStory && maxWarmth>=70) return "saved";
+  if(reachedStory || maxWarmth>=55) return "cracked";
+  return "frozen";
+}
+
+function finish(reached){
+  const timeSec = Math.round((Date.now()-startTs)/1000);
+  const statusKey = statusKeyFor();
+  const result = {
+    scenarioName:scenario.name, turnsTaken, maxWarmth, finalWarmth:warmth,
+    counts:Object.assign({},counts), reachedStory, timeSec, statusKey, reached
+  };
+  GA.fire(reached?CONFIG.events.completed:CONFIG.events.failed, {
+    scenario_name:scenario.name, turn_number:turnsTaken, conversation_warmth:maxWarmth,
+    result_type:statusKey, completion_time:timeSec, reached_story:reachedStory, is_logged_in:Auth.isLoggedIn()
+  });
+  const prog = Auth.isLoggedIn() ? Progress.record(result) : null;
+  renderResult(result, prog);
+}
+
+function renderResult(r, prog){
+  const st = CONFIG.statuses[r.statusKey];
+  const levelLine = r.reachedStory
+    ? `Ти {пройшла|пройшов|пройшов(ла)} ${r.turnsTaken} ${r.turnsTaken===1?'рівень':(r.turnsTaken<5?'рівні':'рівнів')} й {дісталася|дістався|дістав(ла)ся} особистої історії.`
+    : `Ти {пройшла|пройшов|пройшов(ла)} ${r.turnsTaken} ${r.turnsTaken===1?'рівень':(r.turnsTaken<5?'рівні':'рівнів')}, але до особистої історії розмова не дійшла.`;
+  const metrics = `
+    <div class="metrics">
+      <div class="metric"><b>${r.turnsTaken}</b><span>пройдено рівнів</span></div>
+      <div class="metric"><b>${r.maxWarmth}°</b><span>макс. тепло</span></div>
+      <div class="metric"><b>${r.reachedStory?'Так':'Ні'}</b><span>дійшов до історії</span></div>
+      <div class="metric"><b>${r.timeSec}с</b><span>час розмови</span></div>
+    </div>`;
+
+  let progressBlock = '', streakNote = '';
+  if(prog){
+    progressBlock = `
+      <div class="progress-card">
+        <h3>Твій прогрес</h3>
+        <div class="pgrid">
+          <div class="pitem"><b>${prog.streak} 🔥</b><span>серія днів</span></div>
+          <div class="pitem"><b>${prog.longestStreak}</b><span>найдовша серія</span></div>
+          <div class="pitem"><b>${prog.bestTurns}</b><span>найкраща розмова</span></div>
+          <div class="pitem"><b>${Progress.avgTurns()}</b><span>середня довжина</span></div>
+          <div class="pitem"><b>${prog.completed}</b><span>врятовано розмов</span></div>
+          <div class="pitem"><b>${prog.playedToday}</b><span>зіграно сьогодні</span></div>
+        </div>
+      </div>`;
+    streakNote = `<div class="streak-note">Ти підтримуєш серію вже <b>${prog.streak} ${prog.streak===1?'день':'дн.'}</b>. Повернися завтра, щоб її не втратити.</div>`;
+  } else {
+    streakNote = `<div class="streak-note">Хочеш зберегти результат і вести серію днів? <b>Увійди в акаунт.</b></div>`;
+  }
+
+  const primaryCta = Auth.isLoggedIn()
+    ? `<button class="btn accent full" onclick="onDailyClick()">${esc(U.ctaPrimaryLoggedIn)}</button>`
+    : `<button class="btn accent full" onclick="renderLogin()">${esc(U.ctaPrimary)}</button>`;
+
+  app.innerHTML = topbar(false) + `
+    <div class="result fade">
+      <div class="emoji">${st.emoji}</div>
+      <div class="verdict-label">${esc(st.label)}</div>
+      <div class="arch">${esc(st.title)}</div>
+      <div class="arch-sub">${esc(st.sub)}</div>
+      <p class="desc">${esc(gen(st.desc))}</p>
+      <p class="levelline">${esc(gen(levelLine))}</p>
+      ${metrics}
+      ${progressBlock}
+      ${streakNote}
+      <div class="share">
+        ${primaryCta}
+        <button class="btn ghost full sm" onclick="onReplay()">${esc(U.ctaReplay)}</button>
+        <button class="btn ghost full sm" onclick="onCourseClick()">${esc(U.ctaCourse)}</button>
+      </div>
+      <div class="footnote">${esc(U.footnote)}</div>
+    </div>`;
+}
+
+/* ---- result actions ---- */
+function onReplay(){
+  GA.fire(CONFIG.events.replay, { scenario_name:scenario.name, is_logged_in:Auth.isLoggedIn() });
+  if(Guest.attemptsLeft() <= 0){ GA.fire(CONFIG.events.limit,{}); return renderLimit(); }
+  startGame();
+}
+function onDailyClick(){ GA.fire(CONFIG.events.share, { kind:"daily" }); floatToast("Підписку на «гру дня» підключають через бекенд"); }
+function onCourseClick(){ GA.fire(CONFIG.events.course, {}); window.open(CONFIG.brand.course_url, "_blank"); }
+
+/* ---- limit screen ---- */
+function renderLimit(){
+  app.innerHTML = topbar(false) + `
+    <div class="gate fade">
+      <div class="emoji">🧊</div>
+      <h2>${esc(U.limitTitle)}</h2>
+      <p>${esc(U.limitText)}</p>
+      <button class="btn accent full" onclick="onLimitLogin()">${esc(U.limitBtn)}</button>
+      <div class="fineprint">Ліміт скидається щодня. Авторизація знімає його повністю.</div>
+    </div>`;
+}
+function onLimitLogin(){ GA.fire(CONFIG.events.loginClick, { from:"limit" }); renderLogin(); }
+
+/* ---- login screen (mock) ---- */
+function renderLogin(){
+  GA.fire(CONFIG.events.loginClick, { from:"result" });
+  app.innerHTML = topbar(false) + `
+    <div class="gate fade">
+      <div class="emoji">🔑</div>
+      <h2>${esc(U.loginTitle)}</h2>
+      <p>${esc(U.loginText)}</p>
+      <div class="field">
+        <label>${esc(U.loginEmailLabel)}</label>
+        <input type="email" id="loginEmail" placeholder="${esc(U.loginEmailPh)}" autocomplete="email">
+      </div>
+      <div class="err" id="loginErr"></div>
+      <button class="btn accent full" onclick="doLogin()">${esc(U.loginBtn)}</button>
+      <button class="btn ghost full sm" style="margin-top:10px" onclick="renderIntro()">${esc(U.loginCancel)}</button>
+    </div>`;
+}
+function doLogin(){
+  const email=(document.getElementById('loginEmail').value||'').trim();
+  const err=document.getElementById('loginErr');
+  const re=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if(!re.test(email)){ err.textContent="Введи коректний email."; return; }
+  Auth.login(email);
+  Backend.logLead({ email, source:CONFIG.game_name, ts:new Date().toISOString() });
+  floatToast("Готово! Тепер грай безлімітно");
+  renderIntro();
+}
+function doLogout(){ Auth.logout(); renderIntro(); }
+
+/* ---- how to play ---- */
+function openHelp(){
+  const o=document.createElement('div');
+  o.className='modal-overlay'; o.id='helpOverlay';
+  o.onclick=(e)=>{ if(e.target===o) closeHelp(); };
+  const rules = U.steps.map((s,i)=>`<div class="rule"><span class="num">${i+1}</span><span class="txt">${s}</span></div>`).join('');
+  o.innerHTML = `
+    <div class="modal">
+      <button class="x" onclick="closeHelp()" aria-label="Закрити">✕</button>
+      <h2>${esc(U.helpTitle)}</h2>
+      <div class="sub">${esc(U.helpSub)}</div>
+      ${rules}
+      <div class="demo">${U.helpDemo}</div>
+      <button class="close" onclick="closeHelp()">${esc(U.helpUnderstood)}</button>
+    </div>`;
+  document.body.appendChild(o);
+}
+function closeHelp(){ const o=document.getElementById('helpOverlay'); if(o) o.remove(); }
+
+/* ---- boot ---- */
+(async function boot(){
+  if(Backend.enabled && Auth.isLoggedIn()){
+    try{ const remote = await Backend.fetchProgress(); if(remote){ const d=Storage.load(); d.progress[CONFIG.game_name]=remote; Storage.save(d);} }catch(e){}
+  }
+  renderIntro();
+})();
+</script>
+</body>
+</html>
